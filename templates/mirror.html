@@ -1,0 +1,566 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Magic Mirror</title>
+  <style>
+    :root{
+      --bg:#050607; --panel:#0d1114cc; --panel2:#12181dcc; --line:#2a333a;
+      --text:#eef5f7; --muted:#9fb0b8; --accent:#37d7ff; --accent2:#7cffc7; --warn:#ffd166; --danger:#ff7a7a;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#000;color:var(--text);font-family:"Segoe UI","Microsoft JhengHei",sans-serif;overflow:hidden}
+    body{background:radial-gradient(ellipse at top,#101418 0%,#050607 55%,#000 100%)}
+    .app{height:100vh;display:grid;grid-template-columns: 320px 1fr 360px;gap:14px;padding:14px}
+    .panel{background:linear-gradient(180deg,var(--panel),#0a0e11dd);border:1px solid #1d262c;border-radius:16px;padding:14px;backdrop-filter: blur(4px);min-height:0;overflow:auto}
+    .panel h2,.panel h3{margin:0 0 10px 0;font-weight:600;letter-spacing:.5px}
+    .panel h2{font-size:18px;color:var(--accent)}
+    .panel h3{font-size:14px;color:#cfe7ee;margin-top:10px}
+    .muted{color:var(--muted);font-size:12px}
+    .clock{font-size:42px;font-weight:700;line-height:1;margin:4px 0}
+    .date{color:var(--muted);margin-bottom:10px}
+    .weather-main{display:flex;align-items:flex-end;gap:10px;margin:8px 0}
+    .temp{font-size:40px;font-weight:700;color:#fff}
+    .wmeta{font-size:13px;color:#d8e8ec;line-height:1.6}
+    .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .kv .box{background:#0a1216;border:1px solid #1a242b;border-radius:10px;padding:8px}
+    .box .k{font-size:11px;color:var(--muted)}
+    .box .v{font-size:16px;margin-top:4px}
+    .news-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+    .news-list li{font-size:12px;line-height:1.4;color:#dbe7ea;border-bottom:1px dashed #1f2a30;padding-bottom:6px}
+    .news-list li:last-child{border-bottom:none}
+    .tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:999px;background:#11242a;color:#8edff2;margin-right:6px}
+    /* center */
+    .center{display:grid;grid-template-rows:auto 1fr auto;gap:12px;min-height:0}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#0e1418dd,#090d10dd);border:1px solid #1d262c;border-radius:16px;padding:10px 14px}
+    .brand{display:flex;align-items:baseline;gap:10px}
+    .brand .title{font-size:24px;font-weight:700;letter-spacing:2px}
+    .brand .sub{font-size:12px;color:var(--muted)}
+    .mode-buttons{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:#121b20;color:#eaf4f7;border:1px solid #2a3a42;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px}
+    button:hover{border-color:#4a8fa0;background:#172329}
+    button.active{background:#0f2b33;border-color:var(--accent);color:#bff4ff;box-shadow:0 0 0 1px #1a4a56 inset}
+    button.primary{background:#10313a;border-color:#2f90a8}
+    button.warn{background:#2a2412;border-color:#8a6a1f}
+    .video-wrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid #203038;background:#000;min-height:0;display:flex;align-items:center;justify-content:center}
+    .video-wrap img{width:100%;height:100%;object-fit:contain;background:#000}
+    .overlay-badge{position:absolute;top:12px;left:12px;background:#00000088;border:1px solid #28424a;color:#bff4ff;padding:6px 10px;border-radius:999px;font-size:12px}
+    .overlay-badge.right{left:auto;right:12px;color:#d6ffe9;border-color:#285a46}
+    .overlay-bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+    .overlay-chip{background:#00000088;border:1px solid #2a333a;padding:8px 10px;border-radius:10px;font-size:12px;color:#e8f2f4;max-width:48%}
+    .controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}
+    .control-card{background:linear-gradient(180deg,var(--panel2),#0a1014dd);border:1px solid #1d262c;border-radius:14px;padding:12px;min-height:0}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    input[type="text"]{flex:1;min-width:120px;background:#0a1216;color:#eef5f7;border:1px solid #2a3a42;border-radius:10px;padding:10px 12px;font-size:13px}
+    input[type="text"]:focus{outline:none;border-color:#3ea8c0}
+    .status-line{margin-top:8px;font-size:12px;color:#b8cad1;min-height:18px;white-space:pre-wrap}
+    /* right */
+    .section{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #1b252b}
+    .section:last-child{border-bottom:none;margin-bottom:0}
+    .iot-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .iot-btn{display:flex;justify-content:space-between;align-items:center;padding:10px 10px}
+    .iot-btn .dot{width:10px;height:10px;border-radius:50%;background:#5a666d}
+    .iot-btn.on .dot{background:#6dff9a;box-shadow:0 0 8px #6dff9a}
+    .iot-btn.on{border-color:#2f7a52}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .list-item{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4}
+    .list-item input[type="checkbox"]{margin-top:2px;accent-color:#35c7ea}
+    .pill{font-size:10px;padding:2px 6px;border-radius:999px;background:#1a2830;color:#9fd8e6;border:1px solid #29424d}
+    .pill.ok{color:#aef2c6;border-color:#2f6b4a;background:#10261a}
+    .mode-panel{display:none}
+    .mode-panel.active{display:block}
+    .media-player{width:100%;margin-top:8px;border-radius:10px;background:#000;border:1px solid #223038}
+    video.media-player{max-height:180px}
+    .chat-log{height:140px;overflow:auto;background:#081014;border:1px solid #1b2a31;border-radius:10px;padding:8px;font-size:12px;line-height:1.5}
+    .chat-log .u{color:#9fd8e6;margin-bottom:6px}
+    .chat-log .a{color:#e9f3f5;margin-bottom:8px}
+    .small{font-size:11px;color:var(--muted)}
+    .footer-note{font-size:11px;color:#7f9098;text-align:right;margin-top:6px}
+    @media (max-width: 1400px){
+      body{overflow:auto}
+      .app{grid-template-columns:1fr; height:auto; min-height:100vh}
+      .center{min-height:70vh}
+      .controls{grid-template-columns:1fr}
+      .video-wrap{min-height:50vh}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LEFT -->
+    <aside class="panel">
+      <h2>智慧資訊</h2>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="dateText">----</div>
+
+      <div class="section">
+        <h3>台北天氣 / 空氣品質</h3>
+        <div class="weather-main">
+          <div class="temp" id="temp">--°C</div>
+          <div>
+            <div id="weatherDesc" style="font-size:16px;">載入中...</div>
+            <div class="muted" id="weatherAdvice">--</div>
+          </div>
+        </div>
+        <div class="kv">
+          <div class="box"><div class="k">體感溫度</div><div class="v" id="apparent">--</div></div>
+          <div class="box"><div class="k">濕度</div><div class="v" id="humidity">--</div></div>
+          <div class="box"><div class="k">降雨機率 / 降雨</div><div class="v" id="rain">--</div></div>
+          <div class="box"><div class="k">UV 指數</div><div class="v" id="uv">--</div></div>
+          <div class="box"><div class="k">US AQI</div><div class="v" id="aqi">--</div></div>
+          <div class="box"><div class="k">PM2.5</div><div class="v" id="pm25">--</div></div>
+        </div>
+        <div class="status-line" id="weatherMeta">資料來源：Open-Meteo</div>
+      </div>
+
+      <div class="section">
+        <h3>今日重點新聞</h3>
+        <div class="muted" style="margin-bottom:8px;">台灣 / 全球 / 體育</div>
+        <ul class="news-list" id="newsList">
+          <li>載入新聞中...</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="topbar">
+        <div class="brand">
+          <div class="title">MAGIC MIRROR</div>
+          <div class="sub">AI 智慧魔鏡 ・ 台北</div>
+        </div>
+        <div class="mode-buttons">
+          <button class="mode-btn active" data-mode="home">🏠 家用</button>
+          <button class="mode-btn" data-mode="service">💁 客服</button>
+          <button class="mode-btn" data-mode="checkin">🪪 簽到</button>
+          <button class="mode-btn" data-mode="community">🏢 社區</button>
+        </div>
+      </div>
+
+      <div class="video-wrap">
+        <img id="videoFeed" src="/video_feed" alt="Camera Feed" />
+        <div class="overlay-badge" id="faceBadge">Face: --</div>
+        <div class="overlay-badge right" id="arBadge">AR: none</div>
+        <div class="overlay-bottom">
+          <div class="overlay-chip" id="skinChip">Skin: --</div>
+          <div class="overlay-chip" id="modeChip">Mode: home</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-card">
+          <h3>人臉 / AR 控制</h3>
+          <div class="row">
+            <input type="text" id="nameInput" placeholder="輸入姓名（註冊人臉用）" />
+            <button class="primary" id="btnRegister">📸 註冊人臉</button>
+            <button id="btnAR">🎩 切換 AR 衣帽</button>
+          </div>
+          <div class="status-line" id="visionStatus">等待操作...</div>
+        </div>
+
+        <div class="control-card">
+          <h3>AI 語音助理</h3>
+          <div class="row">
+            <button class="primary" id="btnMorning">☀️ 早安播報(含新聞)</button>
+            <button id="btnListen">🎤 語音輸入</button>
+            <button id="btnStopSpeech">⏹ 停止播報</button>
+          </div>
+          <div class="status-line" id="voiceStatus">可直接輸入文字或按語音輸入。</div>
+        </div>
+
+        <div class="control-card">
+          <h3>LINE 通知 / 系統</h3>
+          <div class="row">
+            <button id="btnLinePush">📩 推播 LINE 通知</button>
+            <button id="btnRefresh">🔄 更新資訊</button>
+          </div>
+          <div class="status-line" id="lineStatus">LINE 模式偵測中...</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT -->
+    <aside class="panel">
+      <div class="section">
+        <h2>互動模式</h2>
+        <div id="mode-home" class="mode-panel active">
+          <h3>家用模式：行事曆 / 穿搭運勢</h3>
+          <div class="list" id="calendarList"></div>
+          <div class="status-line" id="fortuneText">今日運勢：載入中...</div>
+          <h3 style="margin-top:12px;">待辦事項</h3>
+          <div class="list" id="taskList"></div>
+        </div>
+        <div id="mode-service" class="mode-panel">
+          <h3>客服模式：優惠與業務申辦</h3>
+          <div class="list">
+            <div class="list-item"><span class="pill ok">優惠</span><span>新用戶申辦方案 95 折，首月加贈好禮。</span></div>
+            <div class="list-item"><span class="pill">申辦</span><span>帳單查詢 / 續約 / 門號方案，可直接語音詢問。</span></div>
+            <div class="list-item"><span class="pill">客服</span><span>輸入「我要申辦」或「查帳單」取得指引。</span></div>
+          </div>
+          <div class="status-line">提示：可在下方輸入問題讓 AI 客服回覆。</div>
+        </div>
+        <div id="mode-checkin" class="mode-panel">
+          <h3>簽到模式：刷臉門禁 / 交辦</h3>
+          <div class="list">
+            <div class="list-item"><span class="pill ok">門禁</span><span id="checkinFace">辨識狀態：等待刷臉</span></div>
+            <div class="list-item"><span class="pill">簽到</span><span id="checkinTime">最近簽到：--</span></div>
+          </div>
+          <h3 style="margin-top:12px;">交辦事項</h3>
+          <div class="list" id="taskListCheckin"></div>
+        </div>
+        <div id="mode-community" class="mode-panel">
+          <h3>社區模式：包裹收發 / Line 通知</h3>
+          <div class="list" id="packageList"></div>
+          <div class="row" style="margin-top:10px;">
+            <input type="text" id="packageDesc" placeholder="新增包裹描述（例：蝦皮包裹）" />
+            <button id="btnAddPackage">新增</button>
+          </div>
+          <div class="status-line">可按「推播 LINE 通知」提醒住戶領件。</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>IoT 家電中控</h3>
+        <div class="iot-grid">
+          <button class="iot-btn" id="iot-light" onclick="toggleIot('light')"><span>💡 燈光</span><span class="dot"></span></button>
+          <button class="iot-btn" id="iot-ac" onclick="toggleIot('ac')"><span>❄️ 冷氣</span><span class="dot"></span></button>
+          <button class="iot-btn" id="iot-fan" onclick="toggleIot('fan')"><span>🌀 電扇</span><span class="dot"></span></button>
+          <button class="iot-btn" id="iot-purifier" onclick="toggleIot('purifier')"><span>🌬 空氣清淨機</span><span class="dot"></span></button>
+        </div>
+        <div class="status-line" id="iotStatus">IoT 狀態載入中...</div>
+      </div>
+
+      <div class="section">
+        <h3>媒體播放器（static/media）</h3>
+        <select id="mediaSelect" style="width:100%;background:#0a1216;color:#fff;border:1px solid #2a3a42;border-radius:8px;padding:8px;">
+          <option value="">（掃描 static/media 中）</option>
+        </select>
+        <audio id="audioPlayer" class="media-player" controls style="display:none;"></audio>
+        <video id="videoPlayer" class="media-player" controls style="display:none;"></video>
+        <div class="status-line" id="mediaStatus">支援 MP3/MP4。</div>
+      </div>
+
+      <div class="section">
+        <h3>AI 對話</h3>
+        <div class="chat-log" id="chatLog"><div class="a">助理：歡迎使用現代魔鏡。可按「早安播報」或直接輸入訊息。</div></div>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="chatInput" placeholder="輸入訊息..." />
+          <button class="primary" id="btnSend">送出</button>
+        </div>
+      </div>
+      <div class="footer-note">F11 全螢幕 | Ctrl+C 停止伺服器</div>
+    </aside>
+  </div>
+
+<script>
+  let currentMode = 'home';
+  let lastFaceName = 'Guest';
+  let lastSpokenName = '';
+  let mediaFiles = [];
+
+  function $(id){ return document.getElementById(id); }
+  function setText(id, v){ const el=$(id); if(el) el.textContent = v; }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+  function updateClock(){
+    const now = new Date();
+    setText('clock', now.toLocaleTimeString('zh-TW', {hour12:false}));
+    setText('dateText', now.toLocaleDateString('zh-TW', {year:'numeric', month:'long', day:'numeric', weekday:'long'}));
+  }
+
+  async function api(path, opts={}){
+    const res = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+    const data = await res.json().catch(()=>({ok:false,message:'Invalid JSON response'}));
+    if(!res.ok && data.ok === undefined) data.ok = false;
+    return data;
+  }
+
+  function renderWeather(weather){
+    if(!weather) return;
+    setText('temp', (weather.temperature ?? '--') + '°C');
+    setText('weatherDesc', weather.weather || 'Unavailable');
+    setText('weatherAdvice', weather.advice || '');
+    setText('apparent', (weather.apparent_temperature ?? '--') + '°C');
+    setText('humidity', (weather.humidity ?? '--') + '%');
+    setText('rain', `${weather.rain_probability ?? '--'}% / ${weather.precipitation ?? '--'}mm`);
+    const uv = weather.uv_max ?? weather.uv_index ?? '--';
+    setText('uv', uv);
+    setText('aqi', `${weather.us_aqi ?? '--'} (${weather.aqi_level || '--'})`);
+    setText('pm25', (weather.pm2_5 ?? '--') + ' μg/m³');
+    setText('weatherMeta', `更新：${weather.updated || '--'}｜來源：Open-Meteo`);
+  }
+
+  function renderNews(news){
+    const list = $('newsList');
+    list.innerHTML = '';
+    const cats = [['taiwan','台灣'],['world','全球'],['sports','體育']];
+    let count = 0;
+    cats.forEach(([key,label])=>{
+      (news?.[key] || []).slice(0,2).forEach(item=>{
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="tag">${label}</span>${escapeHtml(item.title || '')}`;
+        list.appendChild(li); count++;
+      });
+    });
+    if(count===0) list.innerHTML = '<li>目前無法取得新聞。</li>';
+  }
+
+  function renderTasks(tasks){
+    const containers = [$('taskList'), $('taskListCheckin')].filter(Boolean);
+    containers.forEach(c=>c.innerHTML='');
+    (tasks||[]).forEach((t, idx)=>{
+      containers.forEach(c=>{
+        const div = document.createElement('label');
+        div.className = 'list-item';
+        div.innerHTML = `<input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${idx})"><span style="${t.done?'text-decoration:line-through;color:#8ea0a8':''}">${escapeHtml(t.text)}</span>`;
+        c.appendChild(div);
+      });
+    });
+  }
+
+  async function toggleTask(index){
+    await api('/api/tasks', {method:'POST', body: JSON.stringify({action:'toggle', index})});
+    refreshStatus();
+  }
+
+  function renderCalendar(items){
+    const el = $('calendarList');
+    el.innerHTML = '';
+    (items||[]).forEach(it=>{
+      const div = document.createElement('div');
+      div.className='list-item';
+      div.innerHTML = `<span class="pill">${escapeHtml(it.time||'')}</span><span>${escapeHtml(it.title||'')}</span>`;
+      el.appendChild(div);
+    });
+  }
+
+  function renderPackages(pkgs){
+    const el = $('packageList');
+    el.innerHTML='';
+    (pkgs||[]).forEach(p=>{
+      const div = document.createElement('div');
+      div.className='list-item';
+      const ok = p.status === 'arrived';
+      div.innerHTML = `<span class="pill ${ok?'ok':''}">${escapeHtml(p.status)}</span><span style="flex:1">${escapeHtml(p.id)} ${escapeHtml(p.desc||'')}</span>${ok?`<button onclick="pickupPackage('${p.id}')">已領取</button>`:''}`;
+      el.appendChild(div);
+    });
+    if(!pkgs || pkgs.length===0) el.innerHTML = '<div class="muted">目前沒有包裹資料。</div>';
+  }
+
+  async function pickupPackage(id){
+    await api('/api/packages', {method:'POST', body: JSON.stringify({action:'pickup', id})});
+    refreshStatus();
+  }
+
+  function renderIot(iot){
+    ['light','ac','fan','purifier'].forEach(k=>{
+      const btn = $('iot-'+k);
+      if(!btn) return;
+      btn.classList.toggle('on', !!iot?.[k]);
+    });
+    const on = Object.entries(iot||{}).filter(([,v])=>v).map(([k])=>k);
+    setText('iotStatus', '啟用中：' + (on.length? on.join(', ') : '無（全部關閉）'));
+  }
+
+  function setMode(mode){
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+    document.querySelectorAll('.mode-panel').forEach(p=>p.classList.toggle('active', p.id === 'mode-'+mode));
+    setText('modeChip', 'Mode: ' + mode);
+    api('/api/mode', {method:'POST', body: JSON.stringify({mode})}).catch(()=>{});
+  }
+
+  async function refreshStatus(){
+    try{
+      const data = await api('/api/status');
+      if(!data.ok) return;
+      renderWeather(data.weather || {});
+      renderNews(data.news || {});
+      const v = data.vision || {};
+      setText('faceBadge', `Face: ${v.name || 'Guest'}${v.face_detected?'':' (no face)'}`);
+      setText('arBadge', `AR: ${v.ar || 'none'}`);
+      setText('skinChip', `Skin: ${(v.skin && v.skin.comment) || '--'}`);
+      setText('checkinFace', `辨識狀態：${v.name && v.name !== 'Guest' ? `已辨識 ${v.name}` : '等待刷臉/訪客'}`);
+      if(v.name && v.name !== 'Guest' && v.face_detected){ setText('checkinTime', `最近辨識：${v.time || '--'} (${v.name})`); }
+      lastFaceName = v.name || 'Guest';
+
+      const st = data.state || {};
+      renderIot(st.iot || {});
+      renderTasks(st.tasks || []);
+      renderCalendar(st.calendar || []);
+      renderPackages(st.packages || []);
+      if(st.mode && st.mode !== currentMode){
+        currentMode = st.mode;
+        document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===st.mode));
+        document.querySelectorAll('.mode-panel').forEach(p=>p.classList.toggle('active', p.id === 'mode-'+st.mode));
+        setText('modeChip', 'Mode: ' + st.mode);
+      }
+
+      const line = data.line || {};
+      setText('lineStatus', line.ready ? 'LINE：已設定（live 模式）' : `LINE：模擬模式（${line.reason || '未設定 Token'}）`);
+      const ai = data.ai || {};
+      setText('voiceStatus', `Gemini:${ai.gemini?'可用':'fallback'} / TTS:${ai.tts?'可用':'不可用'} / STT:${ai.stt?'可用':'不可用'}`);
+    }catch(e){ /* ignore transient errors */ }
+  }
+
+  async function registerFace(){
+    const name = $('nameInput').value.trim();
+    if(!name){ setText('visionStatus','請先輸入姓名。'); return; }
+    setText('visionStatus','註冊中...');
+    const data = await api('/api/register_face', {method:'POST', body: JSON.stringify({name})});
+    setText('visionStatus', data.message || (data.ok?'註冊成功':'註冊失敗'));
+  }
+
+  async function switchAR(){
+    const data = await api('/api/switch_ar', {method:'POST'});
+    setText('visionStatus', data.message || 'AR switched');
+    if(data.ar) setText('arBadge', 'AR: ' + data.ar);
+  }
+
+  function appendChat(role, text){
+    const log = $('chatLog');
+    const div = document.createElement('div');
+    div.className = role === 'user' ? 'u' : 'a';
+    div.textContent = (role === 'user' ? '你：' : '助理：') + text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendChat(textOverride){
+    const input = $('chatInput');
+    const text = (textOverride ?? input.value).trim();
+    if(!text) return;
+    appendChat('user', text);
+    input.value = '';
+    setText('voiceStatus','AI 回覆中...');
+    const data = await api('/api/assistant', {method:'POST', body: JSON.stringify({mode: currentMode, text, speak:true})});
+    if(data.ok){
+      appendChat('assistant', data.reply || '');
+      setText('voiceStatus', `回覆來源：${data.source || 'unknown'}（已觸發語音播報）`);
+      if((data.reply||'').includes('運勢')) setText('fortuneText', data.reply);
+    }else{
+      appendChat('assistant', data.message || 'AI 回覆失敗');
+    }
+  }
+
+  async function morningBriefing(){
+    setText('voiceStatus','早安播報生成中...');
+    appendChat('user','[早安播報]');
+    const data = await api('/api/morning_briefing', {method:'POST', body: JSON.stringify({mode: currentMode, speak:true})});
+    if(data.ok){
+      appendChat('assistant', data.reply || '');
+      renderWeather(data.weather || {});
+      setText('voiceStatus', `早安播報完成（${data.source||'fallback'}）`);
+      setText('fortuneText', '今日提醒：' + (data.reply||'').slice(0, 60) + '...');
+    }else{
+      setText('voiceStatus', data.message || '早安播報失敗');
+    }
+  }
+
+  async function listenVoice(){
+    setText('voiceStatus','正在聆聽（約 5 秒）...');
+    const data = await api('/api/listen', {method:'POST', body: JSON.stringify({timeout:5, phrase_time_limit:8})});
+    if(data.ok && data.text){
+      $('chatInput').value = data.text;
+      setText('voiceStatus','辨識結果：' + data.text);
+      await sendChat(data.text);
+    }else{
+      setText('voiceStatus', data.message || '語音辨識失敗');
+    }
+  }
+
+  async function pushLine(){
+    setText('lineStatus','推播中...');
+    const data = await api('/api/line/push', {method:'POST', body: JSON.stringify({})});
+    setText('lineStatus', data.message || (data.ok ? '已處理' : '推播失敗'));
+  }
+
+  async function toggleIot(device){
+    const data = await api('/api/iot', {method:'POST', body: JSON.stringify({device})});
+    if(data.ok) renderIot(data.iot);
+  }
+
+  async function loadMedia(){
+    try{
+      const data = await api('/api/media');
+      mediaFiles = data.files || [];
+      const sel = $('mediaSelect');
+      sel.innerHTML = '<option value="">選擇音樂/影片...</option>';
+      mediaFiles.forEach((f, i)=>{
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${f.type === 'video' ? '🎬' : '🎵'} ${f.name}`;
+        sel.appendChild(opt);
+      });
+      setText('mediaStatus', mediaFiles.length ? `找到 ${mediaFiles.length} 個媒體檔案。` : 'static/media/ 目前沒有媒體檔（可放 mp3/mp4）。');
+    }catch(e){ setText('mediaStatus','載入媒體清單失敗。'); }
+  }
+
+  function playSelectedMedia(){
+    const idx = $('mediaSelect').value;
+    const audio = $('audioPlayer');
+    const video = $('videoPlayer');
+    audio.style.display='none'; video.style.display='none';
+    audio.pause(); video.pause();
+    if(idx === '') return;
+    const f = mediaFiles[Number(idx)];
+    if(!f) return;
+    if(f.type === 'video'){
+      video.src = f.url; video.style.display='block'; video.play().catch(()=>{});
+      setText('mediaStatus','播放影片：' + f.name);
+    } else {
+      audio.src = f.url; audio.style.display='block'; audio.play().catch(()=>{});
+      setText('mediaStatus','播放音樂：' + f.name);
+    }
+  }
+
+  async function addPackage(){
+    const desc = $('packageDesc').value.trim();
+    if(!desc) return;
+    await api('/api/packages', {method:'POST', body: JSON.stringify({action:'add', desc})});
+    $('packageDesc').value='';
+    refreshStatus();
+  }
+
+  function stopSpeech(){
+    // stop browser-side media only; server-side pygame speech runs in background process.
+    // Provide a simple UI hint.
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    setText('voiceStatus','已送出停止指令（瀏覽器語音）；伺服器語音會在本段播完後停止。');
+  }
+
+  // wire events
+  document.querySelectorAll('.mode-btn').forEach(btn=>btn.addEventListener('click', ()=>setMode(btn.dataset.mode)));
+  $('btnRegister').addEventListener('click', registerFace);
+  $('btnAR').addEventListener('click', switchAR);
+  $('btnMorning').addEventListener('click', morningBriefing);
+  $('btnListen').addEventListener('click', listenVoice);
+  $('btnSend').addEventListener('click', ()=>sendChat());
+  $('btnLinePush').addEventListener('click', pushLine);
+  $('btnRefresh').addEventListener('click', ()=>{ getBundleAndRender(); refreshStatus(); loadMedia(); });
+  $('btnAddPackage').addEventListener('click', addPackage);
+  $('btnStopSpeech').addEventListener('click', stopSpeech);
+  $('mediaSelect').addEventListener('change', playSelectedMedia);
+  $('chatInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendChat(); });
+  $('nameInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') registerFace(); });
+
+  async function getBundleAndRender(){
+    try{
+      const [w, n] = await Promise.all([api('/api/weather'), api('/api/news')]);
+      if(w.ok) renderWeather(w.weather);
+      if(n.ok) renderNews(n.news);
+    }catch(e){}
+  }
+
+  // init
+  updateClock();
+  setInterval(updateClock, 1000);
+  getBundleAndRender();
+  refreshStatus();
+  loadMedia();
+  setInterval(refreshStatus, 3000);
+  setInterval(getBundleAndRender, 120000);
+</script>
+</body>
+</html>

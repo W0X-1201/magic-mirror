@@ -1,0 +1,11 @@
+﻿flask
+requests
+feedparser
+opencv-contrib-python
+numpy
+google-genai
+edge-tts
+pygame
+SpeechRecognition
+pyaudio
+line-bot-sdk

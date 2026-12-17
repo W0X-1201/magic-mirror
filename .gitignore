@@ -1,0 +1,5 @@
+﻿venv/
+__pycache__/
+*.log
+temp_tts.mp3
+.env
