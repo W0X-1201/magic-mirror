@@ -2,7 +2,6 @@
 
 一個以 Flask + OpenCV 打造的智慧魔鏡原型，整合即時鏡頭影像、人臉辨識、AR 疊圖、天氣/空氣品質/新聞資訊、AI 語音助理與 LINE 通知。
 
-![Magic Mirror 畫面](docs/screenshot.png)
 
 ## 功能特色
 
